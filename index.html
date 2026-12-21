@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reaction trainer</title>
+<meta name="claude:search" content="A sports reaction and brain-training app with nine modes: random cues (numbers, colors, arrows), a rhythm metronome, go/no-go, a color-word Stroop test, a millisecond reaction time test, peripheral vision cues, memory sequences, double cues, work/rest interval rounds and guided breathing exercises like box breathing. Each mode lists drill ideas for tennis, basketball, fighters, soccer and American football. Works like reaction-light or neurocognitive training for athletes without a coach.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reaction">
+<meta name="theme-color" content="#1d4f91">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1d4f91,#0f2a4f);--card:light-dark(#255ca6,#173a68);--ink:#fff;--soft:#c9dcf5;--ball:#dff23a;--line:rgba(255,255,255,.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:36px;line-height:1.05;font-weight:900;margin:8px 0 4px}
+.sub{color:var(--soft);margin:0 0 18px}
+.court{position:relative;height:140px;border:3px solid #fff;border-radius:6px;margin-bottom:18px;background:var(--card);overflow:hidden}
+.court:before{content:"";position:absolute;inset:0 22%;border-left:3px solid #fff;border-right:3px solid #fff}
+.court:after{content:"";position:absolute;left:22%;right:22%;top:50%;border-top:3px solid #fff}
+.court .net{position:absolute;top:0;bottom:0;left:50%;border-left:4px dashed rgba(255,255,255,.7)}
+.court .ball{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--ball);top:40%;left:70%;box-shadow:0 0 0 3px rgba(0,0,0,.15)}
+.court .cue{position:absolute;left:8%;top:50%;transform:translateY(-50%);font-size:56px;font-weight:900;color:var(--ball)}
+section{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+h2{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--soft)}
+h3{font-size:17px;margin:16px 0 4px;color:var(--ball)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:transparent;font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ball);border-color:var(--ball);color:#10284a}
+#tabs .chip{min-height:46px}
+#desc{margin:12px 2px 16px;color:var(--soft)}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--bg)}
+.sw[aria-pressed=false]{opacity:.3}
+.row{display:flex;align-items:center;gap:12px;margin:8px 0}
+.row label{flex:1;font-weight:500}
+.row output{font-weight:900;min-width:64px;text-align:right;color:var(--ball)}
+input[type=range]{width:100%;accent-color:var(--ball);height:32px}
+.hint{font-size:13px;color:var(--soft);margin:4px 0 0}
+.arrgrid{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center}
+.arrgrid button{height:64px;border-radius:12px;border:2px solid var(--line);background:transparent;font-size:30px;font-weight:900}
+.arrgrid button[aria-pressed=true]{background:var(--ball);border-color:var(--ball);color:#10284a}
+.arrgrid .mid{display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--soft)}
+.start{width:100%;min-height:64px;border:0;border-radius:32px;background:var(--ball);color:#10284a;font-size:22px;font-weight:900;margin:8px 0 20px}
+.bar{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bar i{display:block;height:10px;background:var(--ball);border-radius:5px}
+.bar b{text-align:right}
+.big{font-size:32px;font-weight:900;color:var(--ball)}
+#drills ul{margin:4px 0 0;padding-left:20px}#drills li{margin-bottom:6px}
+</style>
+<main id="setup">
+  <h1>Reaction trainer</h1>
+  <p class="sub">Brain and reaction drills for any sport. Pick a mode, set it up, prop your phone where you can see it.</p>
+  <div class="court" aria-hidden="true"><div class="net"></div><div class="ball"></div><div class="cue">7</div></div>
+
+  <div class="chips" id="tabs"></div>
+  <p id="desc"></p>
+
+  <section id="modesBox">
+    <h2>What shows up</h2>
+    <div class="chips" id="modes"></div>
+    <p class="hint">Pick one or more. With several, each cue is a random type.</p>
+  </section>
+
+  <section id="goBox">
+    <h2>Your go color</h2>
+    <div class="chips" id="goCols"></div>
+    <div class="row"><label for="goPct">How often it's go</label><output id="goPctO"></output></div>
+    <input type="range" id="goPct" min="20" max="80" step="5" value="50">
+    <p class="hint">Move only on the go color. Every other color: don't move.</p>
+  </section>
+
+  <section id="stBox">
+    <h2>Color-word</h2>
+    <div class="row"><label for="stMatch">Word and background match</label><output id="stMatchO"></output></div>
+    <input type="range" id="stMatch" min="0" max="50" step="5" value="25">
+    <p class="hint">React to the background color, never the word. Some matches keep you honest.</p>
+  </section>
+
+  <section id="rtBox">
+    <h2>Reaction test</h2>
+    <div class="chips" id="rtN"></div>
+    <p class="hint">Wait on the dark screen, then tap the instant it turns green. Tapping early doesn't count.</p>
+    <div id="rtStats" style="margin-top:14px"></div>
+  </section>
+
+  <section id="pfBox">
+    <h2>Peripheral</h2>
+    <div class="chips" id="pfType"></div>
+    <div class="chips" id="pfPos" style="margin-top:8px"></div>
+    <p class="hint">Eyes stay on the white center dot. Only your side vision sees the cue.</p>
+  </section>
+
+  <section id="memBox">
+    <h2>Memory</h2>
+    <div class="chips" id="memType"></div>
+    <div class="row"><label for="memLen">Sequence length</label><output id="memLenO"></output></div>
+    <input type="range" id="memLen" min="2" max="8" step="1" value="4">
+    <div class="row"><label for="memSpeed">Each cue shows</label><output id="memSpeedO"></output></div>
+    <input type="range" id="memSpeed" min="0.4" max="2" step="0.1" value="0.8">
+    <div class="row"><label for="memDo">Time to do it</label><output id="memDoO"></output></div>
+    <input type="range" id="memDo" min="2" max="20" step="1" value="5">
+  </section>
+
+  <section id="dblBox">
+    <h2>Double cue</h2>
+    <div class="chips" id="dbl"></div>
+    <p class="hint">Give each cue a job. Example: color = direction, number = how many steps.</p>
+  </section>
+
+  <section id="intBox">
+    <h2>Intervals</h2>
+    <div class="row"><label for="iWork">Work</label><output id="iWorkO"></output></div>
+    <input type="range" id="iWork" min="5" max="300" step="5" value="30">
+    <div class="row"><label for="iRest">Rest</label><output id="iRestO"></output></div>
+    <input type="range" id="iRest" min="0" max="180" step="5" value="15">
+    <div class="row"><label for="iRounds">Rounds</label><output id="iRoundsO"></output></div>
+    <input type="range" id="iRounds" min="1" max="20" step="1" value="6">
+    <h2 style="margin-top:14px">During work</h2>
+    <div class="chips" id="iDuring"></div>
+    <p class="hint">Cues and Rhythm use the settings that show up below.</p>
+  </section>
+
+  <section id="brBox">
+    <h2>Pattern</h2>
+    <div class="chips" id="brPat"></div>
+    <p class="hint" id="brInfo" style="margin-top:10px"></p>
+    <div id="brCustom">
+      <div class="row"><label for="bIn">Breathe in</label><output id="bInO"></output></div>
+      <input type="range" id="bIn" min="2" max="10" step="0.5" value="4">
+      <div class="row"><label for="bH1">Hold</label><output id="bH1O"></output></div>
+      <input type="range" id="bH1" min="0" max="10" step="0.5" value="4">
+      <div class="row"><label for="bOut">Breathe out</label><output id="bOutO"></output></div>
+      <input type="range" id="bOut" min="2" max="12" step="0.5" value="4">
+      <div class="row"><label for="bH2">Hold</label><output id="bH2O"></output></div>
+      <input type="range" id="bH2" min="0" max="10" step="0.5" value="4">
+    </div>
+    <div class="chips" style="margin-top:12px"><button class="chip" id="bVoice" aria-pressed="true">Voice guide</button></div>
+    <p class="hint">Breathe gently, through your nose if you can. If you feel dizzy or lightheaded, stop and breathe normally.</p>
+  </section>
+
+  <section id="numBox">
+    <h2>Numbers</h2>
+    <div class="row"><label for="numMax">From 1 to</label><output id="numMaxO"></output></div>
+    <input type="range" id="numMax" min="2" max="10" step="1" value="5">
+  </section>
+
+  <section id="colBox">
+    <h2 id="colTitle">Colors (tap to turn on or off)</h2>
+    <div class="chips" id="cols"></div>
+  </section>
+
+  <section id="arrBox">
+    <h2>Arrows (tap to turn on or off)</h2>
+    <div class="chips" id="arrPre" style="margin-bottom:10px"></div>
+    <div class="arrgrid" id="arrs"></div>
+    <p class="hint">Diagonals are for moving half forward and half to the side.</p>
+  </section>
+
+  <section id="timingBox">
+    <h2>Timing</h2>
+    <div class="row"><label for="tMin">Shortest gap</label><output id="tMinO"></output></div>
+    <input type="range" id="tMin" min="0.5" max="6" step="0.1" value="1.2">
+    <div class="row"><label for="tMax">Longest gap</label><output id="tMaxO"></output></div>
+    <input type="range" id="tMax" min="0.5" max="8" step="0.1" value="2.5">
+    <p class="hint">Each change happens at a random moment between these two. Make them equal for a steady rhythm.</p>
+    <div class="row"><label for="show">Cue stays on</label><output id="showO"></output></div>
+    <input type="range" id="show" min="0" max="3" step="0.1" value="0">
+    <p class="hint">"Until next" keeps it up. Shorter flashes make it harder.</p>
+  </section>
+
+  <section id="rhythmBox">
+    <h2>Tempo</h2>
+    <div class="row"><label for="bpm">Beats per minute</label><output id="bpmO"></output></div>
+    <input type="range" id="bpm" min="30" max="200" step="1" value="120">
+    <div class="chips" id="bpmPre" style="margin-top:8px"></div>
+    <h2 style="margin-top:16px">Accent</h2>
+    <div class="chips" id="accs"></div>
+    <p class="hint">Makes one beat louder and higher. Example: bend your knees on every beat and split-step on the loud one.</p>
+    <h2 style="margin-top:16px">Speed up</h2>
+    <div class="chips" id="ramps"></div>
+    <p class="hint">The tempo climbs every 30 seconds, up to 200.</p>
+  </section>
+
+  <section id="sessionBox">
+    <h2>Session</h2>
+    <div class="row"><label for="dur">Session length</label><output id="durO"></output></div>
+    <input type="range" id="dur" min="0" max="7" step="1" value="3">
+  </section>
+
+  <section id="soundBox">
+    <h2>Sound</h2>
+    <div class="chips">
+      <button class="chip" id="beep" aria-pressed="true">Sound on each cue</button>
+      <button class="chip" id="voice" aria-pressed="false">Say it out loud</button>
+    </div>
+    <p class="hint">"Say it out loud" lets you train without looking at the screen.</p>
+    <button class="chip" id="testV" style="margin-top:10px">Test voice</button>
+    <p class="hint" id="vNote"></p>
+  </section>
+
+  <section>
+    <h2>Sound style</h2>
+    <div class="chips" id="snds"></div>
+    <p class="hint">Tap one to hear it.</p>
+  </section>
+
+  <button class="start" id="go">Start</button>
+
+  <section>
+    <h2>Drill ideas</h2>
+    <div id="drills"></div>
+  </section>
+</main>
+
+<style>
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;user-select:none;-webkit-user-select:none;z-index:9;touch-action:manipulation}
+#big{font-weight:900;font-size:min(55vw,65vh);line-height:1;text-align:center}
+#big .sub2{display:block;font-size:.3em;font-weight:700;opacity:.85;margin-top:.25em}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:14px 18px;font-weight:700;font-size:18px;mix-blend-mode:difference}
+#tapHint{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:14px;opacity:.6;mix-blend-mode:difference}
+#stage.paused #big,#stage.paused #pc{opacity:.25}
+#pc{position:absolute;transform:translate(-50%,-50%);width:26vmin;height:26vmin;border-radius:50%;display:none;align-items:center;justify-content:center;font-weight:900;font-size:16vmin}
+#bcirc{position:absolute;left:50%;top:50%;width:75vmin;height:75vmin;border-radius:50%;background:radial-gradient(circle,rgba(223,242,58,.6),rgba(223,242,58,.12));transform:translate(-50%,-50%) scale(.35);display:none}
+#big{position:relative}
+#dot{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;display:none}
+#stopBtn{position:fixed;bottom:48px;left:50%;transform:translateX(-50%);min-height:48px;padding:0 28px;border-radius:24px;border:2px solid #fff;background:rgba(0,0,0,.5);color:#fff;font-weight:700;z-index:10}
+</style>
+<div id="stage" class="hide" role="button" tabindex="0" aria-label="Training screen">
+  <div id="hud"><span id="clock"></span><span id="count"></span></div>
+  <div id="dot"></div>
+  <div id="pc"></div>
+  <div id="bcirc"></div>
+  <div id="big"></div>
+  <div id="tapHint"></div>
+</div>
+<button id="stopBtn" class="hide">Stop</button>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+// ---------- data ----------
+const TABS=[["cues","Cues"],["rhythm","Rhythm"],["gonogo","Go / No-go"],["stroop","Color-word"],["rt","Reaction test"],["periph","Peripheral"],["memory","Memory"],["double","Double cue"],["intervals","Intervals"],["breath","Breathing"]];
+const DESC={
+  cues:"Random numbers, colors or arrows at random moments. React to each one.",
+  rhythm:"A steady beat for footwork, timing and staying low.",
+  gonogo:"Move only on your go color. Stay still on every other color. Trains you not to bite on fakes.",
+  stroop:"A color word on a different background color. React to the background, not the word. Trains focus under pressure.",
+  rt:"Tap the screen the instant it turns green. Measures your reaction in milliseconds and keeps your record.",
+  periph:"Keep your eyes on the center dot while cues flash at the edges. Trains side vision.",
+  memory:"Watch a short sequence, then do it in order. Trains patterns and combos.",
+  double:"Two cues at once. Each one tells you something different.",
+  intervals:"Work and rest rounds. Add cues or a beat to the work part.",
+  breath:"Guided breathing to calm down, focus or recover. Follow the circle: it grows as you breathe in and shrinks as you breathe out."
+};
+const COLORS=[["Red","#e53935"],["Blue","#1e63ff"],["Green","#18b14a"],["Yellow","#ffe100"],["White","#ffffff"],["Purple","#8e3bd6"],["Orange","#ff7a00"]];
+const LIGHT=[3,4];
+const ARROWS=[["↖","Forward left"],["↑","Forward"],["↗","Forward right"],["←","Left"],["→","Right"],["↙","Back left"],["↓","Back"],["↘","Back right"]];
+const PRESETS=[["Left / right",[3,4]],["Front / back",[1,6]],["4 sides",[1,3,4,6]],["Diagonals",[0,2,5,7]],["All 8",[0,1,2,3,4,5,6,7]]];
+const DURS=[[30,"30 s"],[60,"1 min"],[90,"1.5 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"],[600,"10 min"],[0,"No limit"]];
+const DBL=[["colnum","Color + number",["col","num"]],["arrnum","Arrow + number",["arr","num"]],["colarr","Color + arrow",["col","arr"]]];
+const SNDS=[["wood","Woodblock"],["soft","Soft"],["drum","Drum"],["pop","Ball pop"],["beep","Beep"]];
+const BR={
+  box:["Box 4-4-4-4","Calm focus under pressure. In, hold, out, hold, all the same length.",[["Breathe in",4,1],["Hold",4,1],["Breathe out",4,.35],["Hold",4,.35]]],
+  sigh:["Double inhale","Fastest way to calm down: two breaths in through the nose, then a long, slow breath out.",[["Breathe in",2,.8],["In again",1,1],["Breathe out",6,.35]]],
+  calm:["Long exhale 4-6","Slows your heart rate. The breath out is longer than the breath in.",[["Breathe in",4,1],["Breathe out",6,.35]]],
+  coherent:["Steady 5.5-5.5","Smooth, even breathing for recovery and relaxing.",[["Breathe in",5.5,1],["Breathe out",5.5,.35]]],
+  tri:["Triangle 4-4-4","Easy focus breathing with one hold.",[["Breathe in",4,1],["Hold",4,1],["Breathe out",4,.35]]],
+  sleep:["4-7-8","Deep relaxation, good the night before a match.",[["Breathe in",4,1],["Hold",7,1],["Breathe out",8,.35]]],
+  custom:["Custom","Set your own times.",[]]
+};
+const TYPES=[["num","Numbers"],["col","Colors"],["arr","Arrows"]];
+
+const SPORTS=["Tennis","Basketball","Fighters","Soccer","American football"];
+const AF={
+ cues:["<b>Read and break:</b> arrows = break direction off a backpedal, plant and drive.","<b>QB reads:</b> number = which receiver (1 to 5) to throw or point to, as fast as you can."],
+ rhythm:["<b>Cadence:</b> stay in your stance and fire out on the accent, like the snap count.","<b>Fast feet:</b> chop your feet on every beat with Speed up on."],
+ gonogo:["<b>Offsides discipline:</b> go = fire off the line. No-go = stay frozen, like a hard count.","<b>Pursuit:</b> go = sprint 5 yards. No-go = hold your stance."],
+ stroop:["<b>Play call:</b> background color = the play (red run, blue pass...). Ignore the word.","<b>DB read:</b> background = break direction while you backpedal."],
+ rt:["<b>Get-off:</b> test in your three-point stance, tap with your down hand.","<b>Tired test:</b> 10 taps right after sprints or a set of reps."],
+ periph:["<b>QB vision:</b> eyes on the dot like the middle of the field, call each cue.","<b>Linebacker read:</b> step and fill toward the cue's side."],
+ memory:["<b>Route tree:</b> arrows = cuts, run the full route in order.","<b>Footwork drop:</b> numbers = steps in your drop, then throw."],
+ double:["<b>Gap and count:</b> arrow = which gap, number = steps before you cut.","<b>Coverage:</b> color = man or zone, number = which receiver to cover."],
+ breath:["<b>Between plays:</b> one Double inhale in the huddle to reset.","<b>Kickers:</b> Box breathing as part of your pre-kick routine."],
+ intervals:["<b>Play pace:</b> 6 s on, 30 s off, like real plays and huddles.","<b>Drive series:</b> 10 rounds of 8 s on, 25 s off with arrow Cues."]
+};
+const DRILLS={
+cues:[
+ ["<b>Shadow split-step:</b> split-step on every change, then shadow a forehand on odd numbers and a backhand on even.","<b>Color = direction:</b> red left, blue right, yellow forward, green back. Recover to the center mark after each.","<b>Juggle and call:</b> juggle 2 or 3 balls and call out each cue as it appears."],
+ ["<b>Defensive slides:</b> slide in the arrow's direction, then back to stance.","<b>Two-ball dribble:</b> dribble two balls and call each number without looking down."],
+ ["<b>Combo caller:</b> number = combo on the bag (1 jab, 2 jab-cross, 3 jab-cross-hook...).","<b>Head movement:</b> arrows = slip or pivot direction, stay in stance."],
+ ["<b>Juggle and call:</b> keep the ball up and call each number or color without dropping it.","<b>Cone dribble:</b> arrow = which cone to dribble to, then back to the middle."]],
+rhythm:[
+ ["<b>Split-step bounce:</b> small bounces on every beat, split-step on the accent.","<b>Rally rhythm:</b> alternate shadow forehand and backhand on each beat at about 60 bpm.","<b>Knee bends:</b> bend on every beat at 90 bpm with Speed up on, as long as you can stay low."],
+ ["<b>Pound dribble:</b> hard dribble on every beat, crossover on the accent.","<b>Stance bounce:</b> bounce in defensive stance, slide one step on the accent."],
+ ["<b>Bounce and fire:</b> light bounce on the beat, jab-cross on each accent.","<b>Rope rhythm:</b> jump rope to the beat with Speed up on."],
+ ["<b>Toe taps:</b> tap the top of the ball on every beat, switch feet each time.","<b>Quick feet:</b> ladder or two cones, one step per beat."]],
+gonogo:[
+ ["<b>Move or hold:</b> go = move and shadow a shot. No-go = stay split-stepped.","<b>Net rush:</b> go = sprint and touch the net. No-go = hold the baseline.","<b>Serve return read:</b> go = step in and shadow a return. No-go = stay still like it was a fault."],
+ ["<b>First step:</b> go = explode on a first step. No-go = hold triple threat, don't bite on the fake.","<b>Close-out:</b> go = close out on defense. No-go = stay set."],
+ ["<b>Counter:</b> go = counter with a 1-2. No-go = keep your guard and don't flinch.","<b>Shot entry:</b> go = level change or takedown entry. No-go = stay in stance."],
+ ["<b>Shoot or keep:</b> go = shoot at goal. No-go = keep the ball under control.","<b>Goalkeeper:</b> dive or step only on the go color."]],
+stroop:[
+ ["<b>Wall rally:</b> call the background color out loud during a wall rally.","<b>Background = direction:</b> move by the background color (red left, blue right...), ignore the word.","<b>Background = stroke:</b> warm colors forehand, cool colors backhand."],
+ ["<b>Dribble and call:</b> stationary dribble while calling the background color.","<b>Background = move:</b> red crossover, blue between the legs, green behind the back."],
+ ["<b>Shadow and call:</b> shadowbox and call the background color between combos.","<b>Background = combo:</b> the background picks the combo, the word tries to trick you."],
+ ["<b>Wall passes:</b> pass against a wall and call the background color on each touch.","<b>Background = cone:</b> dribble to the cone that matches the background color."]],
+rt:[
+ ["<b>Before and after:</b> test before and after a session. Tiredness shows in your times.","<b>Weak side:</b> test with your non-dominant hand too.","<b>Ready position:</b> test in your ready stance, phone at chest height."],
+ ["<b>Weekly record:</b> one test a day, track your best over the week.","<b>Tired test:</b> 10 taps right after hard sprints."],
+ ["<b>Between rounds:</b> test between rounds of bag work.","<b>Lead hand:</b> in stance, tap with your lead hand like a jab."],
+ ["<b>Keeper hands:</b> test in goalkeeper stance with gloves on.","<b>Morning vs evening:</b> compare when you're sharpest."]],
+periph:[
+ ["<b>Ball and opponent:</b> eyes on the dot, call each cue. Like watching the ball while seeing the opponent move.","<b>Step to the side:</b> phone at eye level, step toward the side where the cue appears.","<b>Volley reflex:</b> stand close, racket ready, swing a short volley to the cue's side."],
+ ["<b>Court vision:</b> dribble with eyes on the dot, call each cue.","<b>Kick-out:</b> pass to a partner on the side where the cue appears."],
+ ["<b>Guard reads:</b> eyes on the dot like an opponent's chest. Block or slip toward the cue.","<b>High or low:</b> upper cue = high guard, lower cue = check the kick."],
+ ["<b>Scanning:</b> keep the ball close, eyes on the dot, call the cues.","<b>Turn away:</b> turn with the ball toward the cue's side."]],
+memory:[
+ ["<b>Footwork pattern:</b> arrows = steps, do the sequence in order then recover.","<b>Shot pattern:</b> numbers = shots (1 forehand cross, 2 backhand down the line...), shadow them in order.","<b>Point play:</b> serve + 3 shots in the order shown."],
+ ["<b>Move chain:</b> arrows = dribble moves in order.","<b>Cone run:</b> numbers = cones to sprint to, in order."],
+ ["<b>Long combos:</b> numbers = punches, throw the full combo in order.","<b>Footwork chain:</b> arrows = step and pivot sequence."],
+ ["<b>Cone order:</b> numbered cones, dribble to them in the order shown.","<b>Touch chain:</b> arrows = touches (inside, outside, drag back...) in order."]],
+double:[
+ ["<b>Where and how far:</b> color = direction, number = how many steps.","<b>Stroke and target:</b> color = forehand or backhand, number = target zone.","<b>Arrow and shots:</b> arrow = where to move, number = how many shadow shots."],
+ ["<b>Hand and count:</b> color = which hand, number = dribbles before a move.","<b>Drive:</b> arrow = drive direction, number = dribbles."],
+ ["<b>Angle and combo:</b> arrow = angle to step to, number = combo.","<b>Target:</b> color = head or body, number = punches."],
+ ["<b>Foot and touches:</b> color = which foot, number = touches.","<b>Direction and cone:</b> arrow = direction, number = cone."]],
+breath:[
+ ["<b>Changeovers:</b> 60–90 s of Box breathing at every changeover to reset.","<b>After a long rally:</b> one or two Double inhales before the next point.","<b>Night before:</b> 4-7-8 in bed for 3–5 minutes."],
+ ["<b>Free throws:</b> one Double inhale before stepping to the line.","<b>Timeouts:</b> Long exhale 4-6 to bring your heart rate down fast."],
+ ["<b>Between rounds:</b> Steady 5.5-5.5 in the corner to recover.","<b>Walkout:</b> Box breathing before you walk out, to stay calm and sharp."],
+ ["<b>Penalty kick:</b> one long breath out before your run-up.","<b>Halftime:</b> 2 minutes of Steady breathing to recover."]],
+intervals:[
+ ["<b>Points and changeovers:</b> 30 s on, 30 s off, 8 rounds, with Cues during work.","<b>Tabata feet:</b> 20 s on, 10 s off, 8 rounds, with Rhythm split-steps.","<b>Long rallies:</b> 45 s on, 20 s off of side-to-side shadow strokes."],
+ ["<b>Slides:</b> 40 s on, 20 s off of defensive slides with arrow Cues.","<b>Game pace:</b> sprints during work, free throws during rest."],
+ ["<b>Fight rounds:</b> 3 min on, 1 min off, with number Cues as combos.","<b>Scrambles:</b> 30 s on, 15 s off of sprawls and burpees."],
+ ["<b>Sprint repeats:</b> 15 s on, 15 s off with arrow Cues.","<b>Dribble circuits:</b> 45 s on, 15 s off around the cones."]]
+};
+
+// ---------- settings ----------
+let S={tab:"cues",modes:["num"],numMax:5,cols:[0,1,2,3],arrs:[1,3,4,6],tMin:1.2,tMax:2.5,show:0,dur:3,beep:true,voice:false,snd:"wood",
+  bpm:120,acc:0,ramp:0,goCol:2,goPct:50,stMatch:25,rtN:10,rtBest:null,rtHist:[],pfType:"col",pfPos:8,memType:"arr",memLen:4,memSpeed:0.8,memDo:5,
+  brPat:"box",bIn:4,bH1:4,bOut:4,bH2:4,bVoice:true,dbl:"colnum",iWork:30,iRest:15,iRounds:6,iDuring:"none"};
+try{Object.assign(S,JSON.parse(localStorage.getItem("rt")||"{}"))}catch(e){}
+if(!TABS.some(t=>t[0]===S.tab))S.tab="cues";
+if(!Array.isArray(S.rtHist))S.rtHist=[];
+const save=()=>{try{localStorage.setItem("rt",JSON.stringify(S))}catch(e){}};
+
+const groups=[];
+function group(id,opts,key,after,cls="chip pre"){
+  const el=$(id);
+  const draw=()=>{el.innerHTML=opts.map(([v,l])=>`<button class="${cls}" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${l}</button>`).join("")};
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;S[key]=typeof S[key]==="number"?+v:v;draw();save();after&&after()});
+  groups.push(draw);draw();
+}
+const redraw=()=>groups.forEach(d=>d());
+
+group("tabs",TABS,"tab",vis,"chip");
+group("snds",SNDS,"snd",()=>{if(getAc()){ac.resume();sound(ac.currentTime+.02)}});
+group("bpmPre",[[60,"Slow 60"],[90,"Medium 90"],[120,"Fast 120"],[160,"Very fast 160"]],"bpm",()=>{$("bpm").value=S.bpm;$("bpmO").textContent=fmt.bpm(S.bpm)});
+group("accs",[[0,"Off"],[2,"Every 2"],[3,"Every 3"],[4,"Every 4"]],"acc");
+group("ramps",[[0,"Off"],[2,"+2 bpm"],[5,"+5 bpm"],[10,"+10 bpm"]],"ramp");
+group("rtN",[[5,"5 taps"],[10,"10 taps"],[20,"20 taps"]],"rtN");
+group("pfType",TYPES,"pfType",vis);
+group("pfPos",[[4,"4 corners"],[8,"8 spots"]],"pfPos");
+group("memType",[["arr","Arrows"],["num","Numbers"],["col","Colors"]],"memType",vis);
+group("brPat",Object.entries(BR).map(([k,v])=>[k,v[0]]),"brPat",vis);
+group("dbl",DBL.map(d=>[d[0],d[1]]),"dbl",vis);
+group("iDuring",[["none","Just the timer"],["cues","Cues"],["rhythm","Rhythm"]],"iDuring",vis);
+
+// multi-select cue types
+function drawModes(){$("modes").innerHTML=TYPES.map(([k,l])=>`<button class="chip" data-m="${k}" aria-pressed="${S.modes.includes(k)}">${l}</button>`).join("")}
+$("modes").addEventListener("click",e=>{const k=e.target.dataset.m;if(!k)return;
+  if(S.modes.includes(k)){if(S.modes.length>1)S.modes=S.modes.filter(x=>x!==k)}else S.modes.push(k);drawModes();vis();save()});
+// colors
+function drawCols(){
+  $("cols").innerHTML=COLORS.map(([n,c],i)=>`<button class="sw" style="background:${c}" data-c="${i}" aria-label="${n}" aria-pressed="${S.cols.includes(i)}"></button>`).join("");
+  $("goCols").innerHTML=COLORS.map(([n,c],i)=>`<button class="sw" style="background:${c}" data-g="${i}" aria-label="${n}" aria-pressed="${S.goCol===i}"></button>`).join("");
+}
+$("cols").addEventListener("click",e=>{const c=e.target.dataset.c;if(c==null)return;const i=+c;
+  if(S.cols.includes(i)){if(S.cols.length>2)S.cols=S.cols.filter(x=>x!==i)}else S.cols.push(i);drawCols();save()});
+$("goCols").addEventListener("click",e=>{const g=e.target.dataset.g;if(g==null)return;S.goCol=+g;drawCols();save()});
+// arrows
+function drawArrs(){
+  const b=i=>`<button data-a="${i}" aria-label="${ARROWS[i][1]}" aria-pressed="${S.arrs.includes(i)}">${ARROWS[i][0]}</button>`;
+  $("arrs").innerHTML=[0,1,2,3].map(b).join("")+`<div class="mid">you</div>`+[4,5,6,7].map(b).join("");
+  const same=(a,p)=>a.length===p.length&&p.every(x=>a.includes(x));
+  $("arrPre").innerHTML=PRESETS.map(([l,p],i)=>`<button class="chip pre" data-p="${i}" aria-pressed="${same(S.arrs,p)}">${l}</button>`).join("");
+}
+$("arrs").addEventListener("click",e=>{const a=e.target.dataset.a;if(a==null)return;const i=+a;
+  if(S.arrs.includes(i)){if(S.arrs.length>2)S.arrs=S.arrs.filter(x=>x!==i)}else S.arrs.push(i);drawArrs();save()});
+$("arrPre").addEventListener("click",e=>{const p=e.target.dataset.p;if(p==null)return;S.arrs=[...PRESETS[+p][1]];drawArrs();save()});
+
+// sliders
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const sec=v=>(+v).toFixed(1)+" s";
+const fmt={numMax:v=>"1–"+v,tMin:sec,tMax:sec,show:v=>+v===0?"Until next":sec(v),dur:v=>DURS[v][1],bpm:v=>v+" bpm",goPct:v=>v+"%",stMatch:v=>v+"%",
+  memLen:v=>v+" cues",memSpeed:sec,memDo:v=>v+" s",iWork:v=>fmtT(v),iRest:v=>+v?fmtT(v):"None",iRounds:v=>String(v),bIn:sec,bOut:sec,bH1:v=>+v?sec(v):"None",bH2:v=>+v?sec(v):"None"};
+for(const k of Object.keys(fmt)){
+  const el=$(k);el.value=S[k];$(k+"O").textContent=fmt[k](S[k]);
+  el.addEventListener("input",()=>{S[k]=+el.value;
+    if(k==="tMin"&&S.tMin>S.tMax){S.tMax=S.tMin;$("tMax").value=S.tMax;$("tMaxO").textContent=fmt.tMax(S.tMax)}
+    if(k==="tMax"&&S.tMax<S.tMin){S.tMin=S.tMax;$("tMin").value=S.tMin;$("tMinO").textContent=fmt.tMin(S.tMin)}
+    $(k+"O").textContent=fmt[k](S[k]);if(k==="bpm")redraw();save()});
+}
+for(const k of["beep","voice","bVoice"]){const b=$(k);b.setAttribute("aria-pressed",S[k]);
+  b.addEventListener("click",()=>{S[k]=!S[k];b.setAttribute("aria-pressed",S[k]);save()})}
+
+// which sections each mode needs
+function uses(){
+  const t=S.tab;
+  if(t==="cues"||(t==="intervals"&&S.iDuring==="cues"))return S.modes;
+  if(t==="gonogo"||t==="stroop")return["col"];
+  if(t==="periph")return[S.pfType];
+  if(t==="memory")return[S.memType];
+  if(t==="double")return DBL.find(d=>d[0]===S.dbl)[2];
+  return[];
+}
+function vis(){
+  const t=S.tab,u=uses(),ic=t==="intervals"&&S.iDuring==="cues",ir=t==="intervals"&&S.iDuring==="rhythm";
+  const sh=(id,on)=>$(id).classList.toggle("hide",!on);
+  sh("modesBox",t==="cues"||ic);sh("numBox",u.includes("num"));sh("colBox",u.includes("col"));sh("arrBox",u.includes("arr"));
+  sh("timingBox",["cues","gonogo","stroop","periph","double"].includes(t)||ic);
+  sh("rhythmBox",t==="rhythm"||ir);
+  sh("goBox",t==="gonogo");sh("stBox",t==="stroop");sh("rtBox",t==="rt");sh("pfBox",t==="periph");sh("memBox",t==="memory");sh("dblBox",t==="double");sh("intBox",t==="intervals");
+  sh("sessionBox",t!=="rt"&&t!=="intervals");
+  sh("brBox",t==="breath");$("brCustom").classList.toggle("hide",S.brPat!=="custom");$("brInfo").textContent=BR[S.brPat][1];
+  sh("soundBox",["cues","double","memory"].includes(t)||ic);
+  $("colTitle").textContent=t==="gonogo"?"No-go colors (tap to turn on or off)":"Colors (tap to turn on or off)";
+  $("desc").textContent=DESC[t];
+  $("go").textContent=t==="rt"?"Start test":"Start";
+  const d=[...DRILLS[t],AF[t]];
+  $("drills").innerHTML=SPORTS.map((s,i)=>`<h3>${s}</h3><ul>${d[i].map(x=>`<li>${x}</li>`).join("")}</ul>`).join("");
+}
+function drawRt(){
+  const h=S.rtHist;
+  if(!h.length){$("rtStats").innerHTML=`<p class="hint">No tests yet. Your record and last 10 results show up here.</p>`;return}
+  const mx=Math.max(...h.map(x=>x.avg));
+  $("rtStats").innerHTML=`<div class="row"><span>Best tap</span><span class="big">${S.rtBest} ms</span></div>`+
+    `<h2 style="margin-top:8px">Recent averages (lower is better)</h2>`+
+    h.map(x=>`<div class="bar"><span>${x.d}</span><i style="width:${Math.round(x.avg/mx*100)}%"></i><b>${x.avg} ms</b></div>`).join("")+
+    `<button class="chip pre" id="rtReset" style="margin-top:10px">Reset results</button>`;
+}
+$("rtStats").addEventListener("click",e=>{
+  if(e.target.id!=="rtReset")return;
+  if(e.target.dataset.sure){S.rtBest=null;S.rtHist=[];save();drawRt()}
+  else{e.target.dataset.sure="1";e.target.textContent="Tap again to reset"}
+});
+drawModes();drawCols();drawArrs();drawRt();vis();
+
+// ---------- sound ----------
+let ac=null,noiseBuf=null;
+function getAc(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();return ac}catch(e){return null}}
+function env(g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+function osc(t,type,f1,f2,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);
+  if(f2!==f1)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);o.connect(g);g.connect(ac.destination);env(g,t,peak,dur);o.start(t);o.stop(t+dur+.02)}
+function noise(t,f,q,peak,dur){if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;bp.type="bandpass";bp.frequency.value=f;bp.Q.value=q;
+  n.connect(bp);bp.connect(g);g.connect(ac.destination);env(g,t,peak,dur);n.start(t);n.stop(t+dur+.02)}
+// p = pitch (1 normal, higher for accents), v = loudness
+function sound(t,p=1,v=.6){
+  if(!getAc())return;t=Math.max(t,ac.currentTime);
+  try{switch(S.snd){
+    case"wood":osc(t,"triangle",900*p,700*p,v*.55,.06);noise(t,2200*p,4,v*.35,.025);break;
+    case"soft":osc(t,"sine",520*p,520*p,v*.45,.14);break;
+    case"drum":osc(t,"sine",160*p,55*p,v*.95,.2);noise(t,900,1,v*.15,.03);break;
+    case"pop":noise(t,1300*p,1.4,v*.9,.045);osc(t,"sine",260*p,180*p,v*.35,.04);break;
+    default:osc(t,"sine",1000*p,1000*p,v*.5,.07);
+  }}catch(e){}
+}
+function beep(p=1,v=.6){if(getAc())sound(ac.currentTime,p,v)}
+function click(t,acc){sound(t,acc?1.35:1,acc?.9:.55)}
+
+// ---------- voice ----------
+const hasTTS="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window;
+let vEn=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();vEn=v.find(x=>/^en/i.test(x.lang)&&x.localService)||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
+if(hasTTS){pickVoice();try{speechSynthesis.addEventListener("voiceschanged",pickVoice)}catch(e){}}
+function speak(t,rate=1.25){
+  if(!hasTTS)return;
+  try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);u.rate=rate;u.lang="en-US";if(vEn)u.voice=vEn;speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}
+}
+// must run inside a tap: phones only allow speech that a tap unlocked first
+function unlockVoice(){if(!hasTTS||!S.voice)return;try{const u=new SpeechSynthesisUtterance("Ready");u.lang="en-US";if(vEn)u.voice=vEn;speechSynthesis.speak(u)}catch(e){}}
+$("testV").addEventListener("click",()=>{
+  if(!hasTTS){$("vNote").textContent="This app's built-in browser has no voice. Open the link in Safari or Chrome instead.";return}
+  speak("Left. Red. Seven.",1);
+  $("vNote").textContent="Nothing? Check your ringer or silent switch and volume. If still silent, open the link in Safari or Chrome.";
+});
+if(!hasTTS)$("vNote").textContent="Voice isn't available in this browser. Open the link in Safari or Chrome to use it.";
+
+// ---------- screen ----------
+const stage=$("stage"),big=$("big"),pc=$("pc"),dot=$("dot");
+function paint(bg,fg,html,size){pc.style.display="none";stage.style.background=bg;big.style.color=fg;big.innerHTML=html;big.style.fontSize=size||""}
+function blank(){stage.style.background="#000";big.innerHTML="";pc.style.display="none"}
+function show(c){
+  if(c.pos){blank();pc.style.display="flex";pc.style.left=c.pos[0]+"%";pc.style.top=c.pos[1]+"%";
+    pc.style.background=c.html===""?c.bg:"#fff";pc.style.color="#10284a";pc.textContent=c.html}
+  else paint(c.bg,c.fg,c.html,c.size);
+}
+
+// ---------- cue makers ----------
+let last="";
+function item(type){
+  if(type==="num"){const n=1+Math.floor(Math.random()*S.numMax);return{k:"n"+n,bg:"#000",fg:"#fff",html:String(n),say:String(n)}}
+  if(type==="col"){const i=rnd(S.cols);return{k:"c"+i,ci:i,bg:COLORS[i][1],fg:"#000",html:"",say:COLORS[i][0]}}
+  const i=rnd(S.arrs);return{k:"a"+i,bg:"#000",fg:"#dff23a",html:ARROWS[i][0],say:ARROWS[i][1]};
+}
+function noRep(f){let c,g=0;do c=f();while(c.k===last&&++g<20);last=c.k;return c}
+const P4=[[12,15],[88,15],[12,85],[88,85]],P8=[[12,15],[50,12],[88,15],[10,50],[90,50],[12,85],[50,88],[88,85]];
+const GEN={
+  cues:()=>noRep(()=>item(rnd(S.modes))),
+  gonogo:()=>{const others=S.cols.filter(i=>i!==S.goCol);const go=Math.random()*100<S.goPct||!others.length;const i=go?S.goCol:rnd(others);
+    return{k:"g"+i,bg:COLORS[i][1],fg:"#000",html:""}},
+  stroop:()=>noRep(()=>{const w=rnd(S.cols);let ink=w;if(Math.random()*100>=S.stMatch)do ink=rnd(S.cols);while(ink===w);
+    return{k:"s"+w+"-"+ink,bg:COLORS[ink][1],fg:"#000",html:COLORS[w][0].toUpperCase(),size:"min(15vw,22vh)"}}),
+  periph:()=>noRep(()=>{const c=item(S.pfType),p=rnd(S.pfPos===4?P4:P8);return{...c,k:c.k+p,pos:p}}),
+  double:()=>noRep(()=>{const[a,b]=DBL.find(d=>d[0]===S.dbl)[2],x=item(a),y=item(b),say=x.say+", "+y.say;
+    if(S.dbl==="arrnum")return{k:x.k+y.k,bg:"#000",fg:"#dff23a",html:x.html+" "+y.html,size:"min(32vw,45vh)",say};
+    return{k:x.k+y.k,bg:x.bg,fg:LIGHT.includes(x.ci)?"#000":"#fff",html:y.html,say}})
+};
+
+// ---------- session engine ----------
+let running=false,paused=false,finished=false,token=0,elapsed=0,lastT=0,ticker=null,count=0,wake=null,hud=()=>{},phase={ph:"work",r:1,left:0};
+const alive=tk=>running&&!finished&&tk===token;
+// waits ms of un-paused time; resolves false if the session (or sub-part) ended
+function wait(ms,ok){return new Promise(res=>{let left=ms,prev=performance.now();const iv=setInterval(()=>{const n=performance.now();
+  if(!ok()){clearInterval(iv);res(false);return}if(!paused)left-=n-prev;prev=n;if(left<=0){clearInterval(iv);res(true)}},15)})}
+
+async function cueLoop(gen,ok,talk){
+  if(!await wait(400,ok))return;
+  while(ok()){
+    const gap=(S.tMin+Math.random()*(S.tMax-S.tMin))*1000;
+    blank();if(!await wait(90,ok))return;
+    const c=gen();count++;show(c);
+    if(talk){if(S.beep)beep();if(S.voice&&c.say)speak(c.say)}else beep();
+    const sh=S.show*1000;
+    if(sh>0&&sh<gap-90){if(!await wait(sh,ok))return;blank();if(!await wait(gap-90-sh,ok))return}
+    else if(!await wait(gap-90,ok))return;
+  }
+}
+
+let rSched=null,rNext=0,rBeat=0,rT=0,rBpm=120,fT=null;
+function flash(b,acc){
+  stage.style.background=acc?"#dff23a":"#1d4f91";big.style.color=acc?"#10284a":"#fff";big.style.fontSize="";
+  big.innerHTML=S.acc?String(b%S.acc+1):"●";
+  if(S.tab==="rhythm")$("count").textContent=(b+1)+" beats · "+Math.round(rBpm)+" bpm";
+  clearTimeout(fT);fT=setTimeout(()=>{if(running&&!paused)stage.style.background="#000"},110);
+}
+function startRhythm(ok){
+  if(!getAc()){paint("#000","#fff","No sound","min(14vw,64px)");return}
+  stopRhythm();rBeat=0;rT=0;rBpm=S.bpm;rNext=ac.currentTime+.15;
+  rSched=setInterval(()=>{
+    if(!ok()){stopRhythm();return}
+    if(paused)return;
+    while(rNext<ac.currentTime+.12){
+      const b=rBeat,acc=S.acc>0&&b%S.acc===0;
+      click(rNext,acc);
+      setTimeout(()=>{if(ok()&&!paused)flash(b,acc)},Math.max(0,(rNext-ac.currentTime)*1000));
+      rBeat++;rT+=60/rBpm;rBpm=Math.min(200,S.bpm+S.ramp*Math.floor(rT/30));rNext+=60/rBpm;
+    }
+  },25);
+}
+function stopRhythm(){clearInterval(rSched);rSched=null}
+
+async function memLoop(ok){
+  if(!await wait(300,ok))return;
+  while(ok()){
+    paint("#000","#c9dcf5","Watch","min(18vw,80px)");if(!await wait(900,ok))return;
+    last="";const seq=[];for(let i=0;i<S.memLen;i++)seq.push(noRep(()=>item(S.memType)));
+    for(const c of seq){blank();if(!await wait(150,ok))return;show(c);if(S.beep)beep();if(S.voice&&c.say)speak(c.say);if(!await wait(S.memSpeed*1000,ok))return}
+    count++;blank();beep(1.3,.8);
+    for(let s=S.memDo;s>0;s--){paint("#18b14a","#fff",`Go<span class="sub2">${s}</span>`,"min(26vw,120px)");if(!await wait(1000,ok))return}
+  }
+}
+
+async function intLoop(ok){
+  hud=()=>{$("clock").textContent=(phase.ph==="work"?"Work ":"Rest ")+fmtT(phase.left/1000);$("count").textContent=`Round ${phase.r}/${S.iRounds}`};
+  for(let r=1;r<=S.iRounds;r++){
+    for(const ph of["work","rest"]){
+      if(ph==="rest"&&(r===S.iRounds||!S.iRest))continue;
+      let left=(ph==="work"?S.iWork:S.iRest)*1000,sub=true,warn=4;const subOk=()=>ok()&&sub;
+      phase={ph,r,left};blank();beep(ph==="work"?1.4:.8,.9);
+      const plain=ph==="rest"||S.iDuring==="none";
+      if(!plain){last="";if(S.iDuring==="cues")cueLoop(GEN.cues,subOk,true);else startRhythm(subOk)}
+      while(left>0){
+        if(plain)paint(ph==="work"?"#18b14a":"#1e63ff","#fff",`${ph==="work"?"Work":"Rest"}<span class="sub2">${fmtT(left/1000)}</span>`,"min(20vw,110px)");
+        if(!await wait(100,ok)){sub=false;return}
+        left-=100;phase.left=left;
+        const s=Math.ceil(left/1000);if(s<=3&&s>0&&s<warn){warn=s;beep(.8,.4)}
+      }
+      sub=false;stopRhythm();blank();
+    }
+  }
+  finish();
+}
+
+// ---------- breathing ----------
+function brPhases(){return S.brPat==="custom"?[["Breathe in",S.bIn,1],["Hold",S.bH1,1],["Breathe out",S.bOut,.35],["Hold",S.bH2,.35]].filter(x=>x[1]>0):BR[S.brPat][2]}
+function phaseRun(ms,tick,ok){return new Promise(res=>{let done=0,prev=performance.now();const iv=setInterval(()=>{const n=performance.now();
+  if(!ok()){clearInterval(iv);res(false);return}if(!paused)done+=n-prev;prev=n;tick(Math.min(1,done/ms),ms-done);if(done>=ms){clearInterval(iv);res(true)}},30)})}
+async function breathLoop(ok){
+  const bc=$("bcirc");let scale=.35;
+  bc.style.display="block";bc.style.transform="translate(-50%,-50%) scale(.35)";
+  stage.style.background="#0f2a4f";big.style.color="#fff";big.style.fontSize="min(24vw,120px)";
+  while(ok()){
+    for(const[label,sec,target]of brPhases()){
+      const from=scale;
+      if(getAc())sound(ac.currentTime,target>from?1.25:target<from?.8:1,.35);
+      if(S.bVoice)speak(label,.9);
+      const done=await phaseRun(sec*1000,(p,left)=>{
+        const e=p<.5?2*p*p:1-((2-2*p)**2)/2;scale=from+(target-from)*e;
+        bc.style.transform=`translate(-50%,-50%) scale(${scale})`;
+        big.innerHTML=`<span style="display:block;font-size:.4em;margin-bottom:.15em">${label}</span>${Math.max(1,Math.ceil(left/1000))}`},ok);
+      if(!done)return;
+      scale=target;
+    }
+    count++;
+    const d=DURS[S.dur][0];if(d&&elapsed>=d*1000){finish();return}
+  }
+}
+
+// ---------- reaction test ----------
+let rt={i:0,times:[],state:"",t0:0,timer:null};
+function rtNext(){
+  if(!running)return;
+  if(rt.i>=S.rtN)return rtDone();
+  rt.state="wait";paint("#000","#c9dcf5",`Wait…<span class="sub2">${rt.i+1} / ${S.rtN}</span>`,"min(14vw,64px)");
+  clearTimeout(rt.timer);
+  rt.timer=setTimeout(()=>{if(!running||rt.state!=="wait")return;
+    paint("#18b14a","#fff","TAP!","min(26vw,140px)");rt.t0=performance.now();rt.state="go";
+    requestAnimationFrame(()=>{if(rt.state==="go")rt.t0=performance.now()})},1500+Math.random()*2500);
+}
+function rtTap(){
+  const now=performance.now();
+  if(rt.state==="wait"){clearTimeout(rt.timer);rt.state="msg";paint("#e53935","#fff","Too soon!","min(14vw,64px)");setTimeout(()=>running&&rtNext(),1100)}
+  else if(rt.state==="go"){const ms=Math.max(0,Math.round(now-rt.t0));rt.times.push(ms);rt.i++;rt.state="msg";
+    paint("#000","#dff23a",`${ms}<span class="sub2">ms</span>`,"min(26vw,140px)");setTimeout(()=>running&&rtNext(),1000)}
+  else if(rt.state==="done")stop();
+}
+function rtDone(){
+  const avg=Math.round(rt.times.reduce((a,b)=>a+b,0)/rt.times.length),best=Math.min(...rt.times);
+  const rec=S.rtBest==null||best<S.rtBest;if(rec)S.rtBest=best;
+  const d=new Date();S.rtHist=[...S.rtHist,{d:(d.getMonth()+1)+"/"+d.getDate(),avg}].slice(-10);save();
+  rt.state="done";
+  paint("#000","#fff",`${avg} ms<span class="sub2">average · best ${best} ms${rec?" · new record!":""}</span><span class="sub2" style="font-size:.2em;opacity:.6">Tap to close</span>`,"min(16vw,72px)");
+  beep(1,.7);setTimeout(()=>beep(1.5,.8),180);
+}
+
+// ---------- start / pause / stop ----------
+function defaultHud(){
+  const d=DURS[S.dur][0];
+  $("clock").textContent=d?fmtT(d-elapsed/1000):fmtT(elapsed/1000);
+  if(S.tab!=="rhythm")$("count").textContent=count+(S.tab==="memory"?" sequences":S.tab==="breath"?" rounds":" cues");
+}
+async function start(){
+  unlockVoice();
+  if(getAc())ac.resume();
+  try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
+  try{navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}
+  token++;const tk=token,ok=()=>alive(tk);
+  running=true;paused=false;finished=false;count=0;last="";elapsed=0;
+  $("setup").classList.add("hide");stage.classList.remove("hide","paused");$("stopBtn").classList.remove("hide");
+  blank();$("clock").textContent="";$("count").textContent="";
+  dot.style.display=S.tab==="periph"?"block":"none";
+  if(S.tab==="rt"){$("tapHint").textContent="Tap when it turns green";rt={i:0,times:[],state:"",t0:0,timer:null};rtNext();return}
+  $("tapHint").textContent="Tap to pause";
+  for(const n of[3,2,1]){if(!ok())return;paint("#000","#fff",String(n));beep(.8,.5);if(!await wait(800,ok))return}
+  blank();beep(1.3,.8);
+  hud=defaultHud;lastT=performance.now();
+  const timed=S.tab!=="intervals"&&S.tab!=="breath";
+  ticker=setInterval(()=>{const n=performance.now();if(running&&!paused&&!finished)elapsed+=n-lastT;lastT=n;if(finished)return;hud();
+    const d=DURS[S.dur][0];if(timed&&d&&elapsed>=d*1000)finish()},100);
+  if(S.tab==="rhythm")startRhythm(ok);
+  else if(S.tab==="memory")memLoop(ok);
+  else if(S.tab==="intervals")intLoop(ok);
+  else if(S.tab==="breath")breathLoop(ok);
+  else cueLoop(GEN[S.tab],ok,S.tab==="cues"||S.tab==="double");
+}
+function pause(){
+  if(!running||finished)return;
+  paused=!paused;stage.classList.toggle("paused",paused);
+  $("tapHint").textContent=paused?"Paused · tap to resume":"Tap to pause";
+  if(paused){try{speechSynthesis.cancel()}catch(e){}}
+  else if(rSched&&ac)rNext=ac.currentTime+.15;
+}
+function finish(){
+  if(!running||finished)return;
+  finished=true;stopRhythm();clearInterval(ticker);dot.style.display="none";$("bcirc").style.display="none";
+  const t=S.tab,sum=t==="rhythm"?rBeat+" beats":t==="memory"?count+" sequences":t==="intervals"?S.iRounds+" rounds":t==="breath"?count+" breathing rounds":count+" cues";
+  paint("#000","#dff23a",`Done!<span class="sub2">${sum}</span>`,"min(16vw,90px)");
+  $("tapHint").textContent="Tap to close";
+  beep(1,.7);setTimeout(()=>beep(1.5,.8),180);if(S.voice)speak("Done");
+}
+function stop(){
+  running=false;finished=false;paused=false;token++;stopRhythm();clearInterval(ticker);clearTimeout(rt.timer);
+  try{speechSynthesis.cancel()}catch(e){}
+  try{wake?.release()}catch(e){}wake=null;
+  try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
+  stage.classList.add("hide");$("stopBtn").classList.add("hide");$("setup").classList.remove("hide");dot.style.display="none";$("bcirc").style.display="none";
+  drawRt();
+}
+$("go").addEventListener("click",start);
+$("stopBtn").addEventListener("click",stop);
+stage.addEventListener("pointerdown",()=>{if(S.tab==="rt"&&running)rtTap()});
+stage.addEventListener("click",()=>{if(S.tab==="rt")return;if(finished)stop();else pause()});
+document.addEventListener("keydown",e=>{if(stage.classList.contains("hide"))return;
+  if(e.key===" "){e.preventDefault();if(S.tab==="rt")rtTap();else if(finished)stop();else pause()}
+  if(e.key==="Escape")stop()});
+document.addEventListener("visibilitychange",()=>{if(running&&document.visibilityState==="visible"){try{navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}}});
+}
+</script>
+</body>
+</html>
