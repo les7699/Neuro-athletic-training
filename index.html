@@ -16,8 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#1d4f91,#0f2a4f);--card:light-dark(#255ca6,#173a68);--ink:#fff;--soft:#c9dcf5;--ball:#dff23a;--line:rgba(255,255,255,.18)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#1d4f91;--card:#255ca6;--ink:#fff;--soft:#c9dcf5;--ball:#dff23a;--line:rgba(255,255,255,.18)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -64,6 +63,9 @@ input[type=range]{width:100%;accent-color:var(--ball);height:32px}
 .big{font-size:32px;font-weight:900;color:var(--ball)}
 #drills ul{margin:4px 0 0;padding-left:20px}#drills li{margin-bottom:6px}
 </style>
+<noscript><p style="background:#e53935;color:#fff;padding:14px;margin:0;font-weight:700">JavaScript is turned off. Turn it on in Settings → Safari → Advanced → JavaScript, then reload.</p></noscript>
+<p id="jsErr" style="display:none;background:#e53935;color:#fff;padding:14px;margin:0;font-weight:700"></p>
+<script>window.onerror=function(m,u,l){var e=document.getElementById("jsErr");if(e){e.style.display="block";e.textContent="Something went wrong on this device: "+m+" (line "+l+"). Send a screenshot of this to fix it."}};</script>
 <main id="setup">
   <h1>Reaction trainer</h1>
   <p class="sub">Brain and reaction drills for any sport. Pick a mode, set it up, prop your phone where you can see it.</p>
@@ -533,7 +535,7 @@ const GEN={
     return{k:"g"+i,bg:COLORS[i][1],fg:"#000",html:""}},
   stroop:()=>noRep(()=>{const w=rnd(S.cols);let ink=w;if(Math.random()*100>=S.stMatch)do ink=rnd(S.cols);while(ink===w);
     return{k:"s"+w+"-"+ink,bg:COLORS[ink][1],fg:"#000",html:COLORS[w][0].toUpperCase(),size:"min(15vw,22vh)"}}),
-  periph:()=>noRep(()=>{const c=item(S.pfType),p=rnd(S.pfPos===4?P4:P8);return{...c,k:c.k+p,pos:p}}),
+  periph:()=>noRep(()=>{const c=item(S.pfType),p=rnd(S.pfPos===4?P4:P8);return Object.assign({},c,{k:c.k+p,pos:p})}),
   double:()=>noRep(()=>{const[a,b]=DBL.find(d=>d[0]===S.dbl)[2],x=item(a),y=item(b),say=x.say+", "+y.say;
     if(S.dbl==="arrnum")return{k:x.k+y.k,bg:"#000",fg:"#dff23a",html:x.html+" "+y.html,size:"min(32vw,45vh)",say};
     return{k:x.k+y.k,bg:x.bg,fg:LIGHT.includes(x.ci)?"#000":"#fff",html:y.html,say}})
@@ -675,8 +677,8 @@ function defaultHud(){
 async function start(){
   unlockVoice();
   if(getAc())ac.resume();
-  try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
-  try{navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}
+  try{const de=document.documentElement;if(de.requestFullscreen){const r=de.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}
   token++;const tk=token,ok=()=>alive(tk);
   running=true;paused=false;finished=false;count=0;last="";elapsed=0;
   $("setup").classList.add("hide");stage.classList.remove("hide","paused");$("stopBtn").classList.remove("hide");
@@ -714,7 +716,7 @@ function finish(){
 function stop(){
   running=false;finished=false;paused=false;token++;stopRhythm();clearInterval(ticker);clearTimeout(rt.timer);
   try{speechSynthesis.cancel()}catch(e){}
-  try{wake?.release()}catch(e){}wake=null;
+  try{if(wake)wake.release()}catch(e){}wake=null;
   try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
   stage.classList.add("hide");$("stopBtn").classList.add("hide");$("setup").classList.remove("hide");dot.style.display="none";$("bcirc").style.display="none";
   drawRt();
@@ -726,7 +728,7 @@ stage.addEventListener("click",()=>{if(S.tab==="rt")return;if(finished)stop();el
 document.addEventListener("keydown",e=>{if(stage.classList.contains("hide"))return;
   if(e.key===" "){e.preventDefault();if(S.tab==="rt")rtTap();else if(finished)stop();else pause()}
   if(e.key==="Escape")stop()});
-document.addEventListener("visibilitychange",()=>{if(running&&document.visibilityState==="visible"){try{navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}}});
+document.addEventListener("visibilitychange",()=>{if(running&&document.visibilityState==="visible"){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}}});
 }
 </script>
 </body>
