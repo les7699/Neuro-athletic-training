@@ -163,6 +163,14 @@ input[type=range]{width:100%;accent-color:var(--ball);height:32px}
     <input type="range" id="numMax" min="2" max="10" step="1" value="5">
   </section>
 
+  <section id="mathBox">
+    <h2>Math</h2>
+    <div class="chips" id="mOps"></div>
+    <div class="row"><label for="mMax">Numbers up to</label><output id="mMaxO"></output></div>
+    <input type="range" id="mMax" min="5" max="20" step="1" value="10">
+    <p class="hint">Shout the answer as fast as you can, without stopping your movement. Pick one or more operations.</p>
+  </section>
+
   <section id="colBox">
     <h2 id="colTitle">Colors (tap to turn on or off)</h2>
     <div class="chips" id="cols"></div>
@@ -291,6 +299,8 @@ const BR={
   custom:["Custom","Set your own times.",[]]
 };
 const TYPES=[["num","Numbers"],["col","Colors"],["arr","Arrows"]];
+const CUETYPES=TYPES.concat([["math","Math"]]);
+const OPS=[["+","Plus (+)"],["-","Minus (−)"],["x","Times (×)"],["/","Divided (÷)"]];
 
 const SPORTS=["Tennis","Basketball","Fighters","Soccer","American football"];
 const AF={
@@ -307,8 +317,8 @@ const AF={
 };
 const DRILLS={
 cues:[
- ["<b>Shadow split-step:</b> split-step on every change, then shadow a forehand on odd numbers and a backhand on even.","<b>Color = direction:</b> red left, blue right, yellow forward, green back. Recover to the center mark after each.","<b>Juggle and call:</b> juggle 2 or 3 balls and call out each cue as it appears."],
- ["<b>Defensive slides:</b> slide in the arrow's direction, then back to stance.","<b>Two-ball dribble:</b> dribble two balls and call each number without looking down."],
+ ["<b>Shadow split-step:</b> split-step on every change, then shadow a forehand on odd numbers and a backhand on even.","<b>Color = direction:</b> red left, blue right, yellow forward, green back. Recover to the center mark after each.","<b>Juggle and call:</b> juggle 2 or 3 balls and call out each cue as it appears.","<b>Math rally:</b> turn on Math, rally against a wall and shout each answer without missing a ball."],
+ ["<b>Defensive slides:</b> slide in the arrow's direction, then back to stance.","<b>Two-ball dribble:</b> dribble two balls and call each number without looking down.","<b>Math dribble:</b> dribble with your weak hand and shout each math answer."],
  ["<b>Combo caller:</b> number = combo on the bag (1 jab, 2 jab-cross, 3 jab-cross-hook...).","<b>Head movement:</b> arrows = slip or pivot direction, stay in stance."],
  ["<b>Juggle and call:</b> keep the ball up and call each number or color without dropping it.","<b>Cone dribble:</b> arrow = which cone to dribble to, then back to the middle."]],
 rhythm:[
@@ -361,10 +371,11 @@ intervals:[
 // ---------- settings ----------
 let S={tab:"cues",modes:["num"],numMax:5,cols:[0,1,2,3],arrs:[1,3,4,6],tMin:1.2,tMax:2.5,show:0,dur:3,beep:true,voice:false,snd:"wood",
   bpm:120,acc:0,ramp:0,goCol:2,goPct:50,stMatch:25,rtN:10,rtBest:null,rtHist:[],pfType:"col",pfPos:8,memType:"arr",memLen:4,memSpeed:0.8,memDo:5,
-  brPat:"box",bIn:4,bH1:4,bOut:4,bH2:4,bVoice:true,dbl:"colnum",iWork:30,iRest:15,iRounds:6,iDuring:"none"};
+  mOps:["+"],mMax:10,brPat:"box",bIn:4,bH1:4,bOut:4,bH2:4,bVoice:true,dbl:"colnum",iWork:30,iRest:15,iRounds:6,iDuring:"none"};
 try{Object.assign(S,JSON.parse(localStorage.getItem("rt")||"{}"))}catch(e){}
 if(!TABS.some(t=>t[0]===S.tab))S.tab="cues";
 if(!Array.isArray(S.rtHist))S.rtHist=[];
+if(!Array.isArray(S.mOps)||!S.mOps.length)S.mOps=["+"];
 const save=()=>{try{localStorage.setItem("rt",JSON.stringify(S))}catch(e){}};
 
 const groups=[];
@@ -377,7 +388,7 @@ function group(id,opts,key,after,cls="chip pre"){
 const redraw=()=>groups.forEach(d=>d());
 
 group("tabs",TABS,"tab",vis,"chip");
-group("snds",SNDS,"snd",()=>{if(getAc()){ac.resume();sound(ac.currentTime+.02)}});
+group("snds",SNDS,"snd",()=>{unlockAudio();if(getAc())sound(ac.currentTime+.05)});
 group("bpmPre",[[60,"Slow 60"],[90,"Medium 90"],[120,"Fast 120"],[160,"Very fast 160"]],"bpm",()=>{$("bpm").value=S.bpm;$("bpmO").textContent=fmt.bpm(S.bpm)});
 group("accs",[[0,"Off"],[2,"Every 2"],[3,"Every 3"],[4,"Every 4"]],"acc");
 group("ramps",[[0,"Off"],[2,"+2 bpm"],[5,"+5 bpm"],[10,"+10 bpm"]],"ramp");
@@ -390,7 +401,10 @@ group("dbl",DBL.map(d=>[d[0],d[1]]),"dbl",vis);
 group("iDuring",[["none","Just the timer"],["cues","Cues"],["rhythm","Rhythm"]],"iDuring",vis);
 
 // multi-select cue types
-function drawModes(){$("modes").innerHTML=TYPES.map(([k,l])=>`<button class="chip" data-m="${k}" aria-pressed="${S.modes.includes(k)}">${l}</button>`).join("")}
+function drawOps(){$("mOps").innerHTML=OPS.map(([k,l])=>`<button class="chip pre" data-o="${k}" aria-pressed="${S.mOps.includes(k)}">${l}</button>`).join("")}
+$("mOps").addEventListener("click",e=>{const k=e.target.dataset.o;if(!k)return;
+  if(S.mOps.includes(k)){if(S.mOps.length>1)S.mOps=S.mOps.filter(x=>x!==k)}else S.mOps.push(k);drawOps();save()});
+function drawModes(){$("modes").innerHTML=CUETYPES.map(([k,l])=>`<button class="chip" data-m="${k}" aria-pressed="${S.modes.includes(k)}">${l}</button>`).join("")}
 $("modes").addEventListener("click",e=>{const k=e.target.dataset.m;if(!k)return;
   if(S.modes.includes(k)){if(S.modes.length>1)S.modes=S.modes.filter(x=>x!==k)}else S.modes.push(k);drawModes();vis();save()});
 // colors
@@ -416,7 +430,7 @@ $("arrPre").addEventListener("click",e=>{const p=e.target.dataset.p;if(p==null)r
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const sec=v=>(+v).toFixed(1)+" s";
 const fmt={numMax:v=>"1–"+v,tMin:sec,tMax:sec,show:v=>+v===0?"Until next":sec(v),dur:v=>DURS[v][1],bpm:v=>v+" bpm",goPct:v=>v+"%",stMatch:v=>v+"%",
-  memLen:v=>v+" cues",memSpeed:sec,memDo:v=>v+" s",iWork:v=>fmtT(v),iRest:v=>+v?fmtT(v):"None",iRounds:v=>String(v),bIn:sec,bOut:sec,bH1:v=>+v?sec(v):"None",bH2:v=>+v?sec(v):"None"};
+  memLen:v=>v+" cues",memSpeed:sec,memDo:v=>v+" s",iWork:v=>fmtT(v),iRest:v=>+v?fmtT(v):"None",iRounds:v=>String(v),mMax:v=>String(v),bIn:sec,bOut:sec,bH1:v=>+v?sec(v):"None",bH2:v=>+v?sec(v):"None"};
 for(const k of Object.keys(fmt)){
   const el=$(k);el.value=S[k];$(k+"O").textContent=fmt[k](S[k]);
   el.addEventListener("input",()=>{S[k]=+el.value;
@@ -440,7 +454,7 @@ function uses(){
 function vis(){
   const t=S.tab,u=uses(),ic=t==="intervals"&&S.iDuring==="cues",ir=t==="intervals"&&S.iDuring==="rhythm";
   const sh=(id,on)=>$(id).classList.toggle("hide",!on);
-  sh("modesBox",t==="cues"||ic);sh("numBox",u.includes("num"));sh("colBox",u.includes("col"));sh("arrBox",u.includes("arr"));
+  sh("modesBox",t==="cues"||ic);sh("numBox",u.includes("num"));sh("colBox",u.includes("col"));sh("arrBox",u.includes("arr"));sh("mathBox",u.includes("math"));
   sh("timingBox",["cues","gonogo","stroop","periph","double"].includes(t)||ic);
   sh("rhythmBox",t==="rhythm"||ir);
   sh("goBox",t==="gonogo");sh("stBox",t==="stroop");sh("rtBox",t==="rt");sh("pfBox",t==="periph");sh("memBox",t==="memory");sh("dblBox",t==="double");sh("intBox",t==="intervals");
@@ -467,11 +481,26 @@ $("rtStats").addEventListener("click",e=>{
   if(e.target.dataset.sure){S.rtBest=null;S.rtHist=[];save();drawRt()}
   else{e.target.dataset.sure="1";e.target.textContent="Tap again to reset"}
 });
-drawModes();drawCols();drawArrs();drawRt();vis();
+drawModes();drawOps();drawCols();drawArrs();drawRt();vis();
 
 // ---------- sound ----------
 let ac=null,noiseBuf=null;
-let master=null;
+let master=null,keepAlive=null;
+// iPhones mute web sounds in silent mode unless the page says it is "playback" audio
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  try{
+    if(!keepAlive){
+      const sr=8000,n=sr/2,buf=new ArrayBuffer(44+n*2),d=new DataView(buf);
+      const w=(o,str)=>{for(let i=0;i<str.length;i++)d.setUint8(o+i,str.charCodeAt(i))};
+      w(0,"RIFF");d.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+      d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,"data");d.setUint32(40,n*2,true);
+      keepAlive=new Audio(URL.createObjectURL(new Blob([buf],{type:"audio/wav"})));keepAlive.loop=true;keepAlive.setAttribute("playsinline","");
+    }
+    const pr=keepAlive.play();if(pr&&pr.catch)pr.catch(()=>{});
+  }catch(e){}
+  if(getAc()&&ac.state!=="running"){try{ac.resume()}catch(e){}}
+}
 function getAc(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=6;comp.ratio.value=4;
   master=ac.createGain();master.gain.value=1.8;master.connect(comp);comp.connect(ac.destination)}return ac}catch(e){return null}}
@@ -528,6 +557,13 @@ function show(c){
 let last="";
 function item(type){
   if(type==="num"){const n=1+Math.floor(Math.random()*S.numMax);return{k:"n"+n,bg:"#000",fg:"#fff",html:String(n),say:String(n)}}
+  if(type==="math"){
+    const op=rnd(S.mOps),r=()=>1+Math.floor(Math.random()*S.mMax);let a=r(),b=r();
+    if(op==="-"&&b>a){const t=a;a=b;b=t}
+    if(op==="/"){b=1+Math.floor(Math.random()*Math.min(10,S.mMax));a=b*(1+Math.floor(Math.random()*Math.min(10,S.mMax)))}
+    const sym={"+":"+","-":"−","x":"×","/":"÷"}[op],word={"+":"plus","-":"minus","x":"times","/":"divided by"}[op];
+    return{k:"m"+a+op+b,bg:"#000",fg:"#fff",html:a+" "+sym+" "+b,size:"min(20vw,30vh)",say:a+" "+word+" "+b};
+  }
   if(type==="col"){const i=rnd(S.cols);return{k:"c"+i,ci:i,bg:COLORS[i][1],fg:"#000",html:"",say:COLORS[i][0]}}
   const i=rnd(S.arrs);return{k:"a"+i,bg:"#000",fg:"#dff23a",html:ARROWS[i][0],say:ARROWS[i][1]};
 }
@@ -679,7 +715,7 @@ function defaultHud(){
   if(S.tab!=="rhythm")$("count").textContent=count+(S.tab==="memory"?" sequences":S.tab==="breath"?" rounds":" cues");
 }
 async function start(){
-  unlockVoice();
+  unlockVoice();unlockAudio();
   if(getAc())ac.resume();
   try{const de=document.documentElement;if(de.requestFullscreen){const r=de.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}}catch(e){}
   try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}
@@ -718,6 +754,7 @@ function finish(){
   beep(1,.7);setTimeout(()=>beep(1.5,.8),180);if(S.voice)speak("Done");
 }
 function stop(){
+  try{if(keepAlive)keepAlive.pause()}catch(e){}
   running=false;finished=false;paused=false;token++;stopRhythm();clearInterval(ticker);clearTimeout(rt.timer);
   try{speechSynthesis.cancel()}catch(e){}
   try{if(wake)wake.release()}catch(e){}wake=null;
