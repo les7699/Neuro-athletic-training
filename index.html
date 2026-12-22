@@ -471,21 +471,24 @@ drawModes();drawCols();drawArrs();drawRt();vis();
 
 // ---------- sound ----------
 let ac=null,noiseBuf=null;
-function getAc(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();return ac}catch(e){return null}}
+let master=null;
+function getAc(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=6;comp.ratio.value=4;
+  master=ac.createGain();master.gain.value=1.8;master.connect(comp);comp.connect(ac.destination)}return ac}catch(e){return null}}
 function env(g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
 function osc(t,type,f1,f2,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);
-  if(f2!==f1)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);o.connect(g);g.connect(ac.destination);env(g,t,peak,dur);o.start(t);o.stop(t+dur+.02)}
+  if(f2!==f1)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);o.connect(g);g.connect(master);env(g,t,peak,dur);o.start(t);o.stop(t+dur+.02)}
 function noise(t,f,q,peak,dur){if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;bp.type="bandpass";bp.frequency.value=f;bp.Q.value=q;
-  n.connect(bp);bp.connect(g);g.connect(ac.destination);env(g,t,peak,dur);n.start(t);n.stop(t+dur+.02)}
+  n.connect(bp);bp.connect(g);g.connect(master);env(g,t,peak,dur);n.start(t);n.stop(t+dur+.02)}
 // p = pitch (1 normal, higher for accents), v = loudness
 function sound(t,p=1,v=.6){
   if(!getAc())return;t=Math.max(t,ac.currentTime);
   try{switch(S.snd){
-    case"wood":osc(t,"triangle",900*p,700*p,v*.55,.06);noise(t,2200*p,4,v*.35,.025);break;
-    case"soft":osc(t,"sine",520*p,520*p,v*.45,.14);break;
-    case"drum":osc(t,"sine",160*p,55*p,v*.95,.2);noise(t,900,1,v*.15,.03);break;
-    case"pop":noise(t,1300*p,1.4,v*.9,.045);osc(t,"sine",260*p,180*p,v*.35,.04);break;
+    case"wood":osc(t,"sine",1500*p,1200*p,v*.8,.07);osc(t,"triangle",750*p,600*p,v*.5,.06);noise(t,3000*p,3,v*.6,.025);break;
+    case"soft":osc(t,"sine",880*p,880*p,v*.7,.18);osc(t,"sine",1760*p,1760*p,v*.25,.12);break;
+    case"drum":osc(t,"sine",320*p,140*p,v,.16);osc(t,"triangle",640*p,280*p,v*.5,.1);noise(t,1800,1.2,v*.6,.03);break;
+    case"pop":noise(t,2200*p,1.6,v*1.1,.05);osc(t,"sine",1000*p,700*p,v*.6,.05);break;
     default:osc(t,"sine",1000*p,1000*p,v*.5,.07);
   }}catch(e){}
 }
