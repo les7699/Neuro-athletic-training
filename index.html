@@ -255,7 +255,8 @@ input[type=range]{width:100%;accent-color:var(--ball);height:32px}
 <button id="stopBtn" class="hide">Stop</button>
 
 <script>
-{
+(function(){
+"use strict";
 const $=i=>document.getElementById(i);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
@@ -729,7 +730,7 @@ document.addEventListener("keydown",e=>{if(stage.classList.contains("hide"))retu
   if(e.key===" "){e.preventDefault();if(S.tab==="rt")rtTap();else if(finished)stop();else pause()}
   if(e.key==="Escape")stop()});
 document.addEventListener("visibilitychange",()=>{if(running&&document.visibilityState==="visible"){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{})}catch(e){}}});
-}
+})();
 </script>
 </body>
 </html>
